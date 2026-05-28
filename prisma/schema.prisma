@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-py"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Vendor {
+  id        String     @id @default(cuid())
+  name      String
+  email     String?
+  createdAt DateTime   @default(now())
+  documents Document[]
+}
+
+model Email {
+  id        String   @id @default(cuid())
+  gmailId   String   @unique
+  sender    String
+  subject   String
+  snippet   String
+  processed Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Document {
+  id              String    @id @default(cuid())
+  vendorId        String?
+  emailId         String?
+  documentType    String
+  fileUrl         String
+  extractedText   String?
+  expirationDate  DateTime?
+  invoiceNumber   String?
+  totalAmount     String?
+  aiSummary       String?
+  confidenceScore Float?
+  createdAt       DateTime  @default(now())
+
+  vendor Vendor? @relation(fields: [vendorId], references: [id])
+  flags  Flag[]
+
+  @@index([vendorId])
+}
+
+model Flag {
+  id         String   @id @default(cuid())
+  documentId String
+  flagType   String
+  message    String
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([resolved])
+}
